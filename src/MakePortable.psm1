@@ -146,7 +146,7 @@ function Get-MPInstalledApps {
             if ($loc -match '^[A-Za-z]:\\?$' -or $loc -match '\\Windows(\\|$)') { continue }
             if (Test-Path -LiteralPath $loc -PathType Leaf) { $loc = Split-Path $loc -Parent }
             if ($loc -match '\\(Package Cache|Installer|Installer2)(\\|$)') { continue }
-            if ($name -match '(Redistributable|\bRuntime\b|\bDriver\b|\bSDK\b|Software Development Kit|Maintenance Service|Update Helper|Application Support|Chipset)') { continue }
+            if ($name -match '(Redistributable|\bRuntime\b|\bDriver\b|\bSDK\b|Software Development Kit|Maintenance Service|Update Helper|Application Support|Chipset|\bJava\b|\bJDK\b|\bJRE\b|PhysX|Npcap|Realtek|OpenAL|WebView|Bonjour|Install Manager|Updater|Software Update|\bServices?$|Device Control)') { continue }
             $pub = ''; if ($v.PSObject.Properties['Publisher']) { $pub = [string]$v.Publisher }
             $ver = ''; if ($v.PSObject.Properties['DisplayVersion']) { $ver = [string]$v.DisplayVersion }
             $k = "$name|$loc".ToLowerInvariant()
@@ -425,6 +425,10 @@ function Invoke-MPScan {
     if ($r.machineRegistry.Count -gt 0) { $r.warnings += 'Also has machine-wide registry entries (' + (($r.machineRegistry) -join ', ') + '). These are usually written by its installer; if the app needs them it may not start on other PCs.' }
     if ($r.folders | Where-Object { $_.base -eq 'PROGRAMDATA' }) { [void]$medium.Add('Keeps some data in ProgramData (shared by all users of a PC).') }
 
+    # Electron apps often use a reverse-DNS folder name (com.publisher.app): tick it when nothing better was found.
+    if ($isElectron -and -not ($r.folders | Where-Object { $_.checked })) {
+        foreach ($f in $r.folders) { if ($f.base -in 'APPDATA', 'LOCALAPPDATA' -and $f.path -notmatch '\\') { $f.checked = $true; $f.why = 'probably its Electron settings folder' } }
+    }
     if ($isElectron -and -not ($r.folders | Where-Object { $_.checked })) {
         $r.warnings += 'Electron app with no settings folder found yet. Use "Watch a test run" so Make Portable can see where it saves things.'
     }

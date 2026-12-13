@@ -287,7 +287,8 @@ $session = @{ id = $Manifest.id; dir = $SessionDir; root = $Root; pid = $PID; st
               runOnce = $runOnceName; folders = @(); registry = @() }
 Save-Session $session
 $repairCmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$SessionDir\launch.ps1`" -Recover `"$SessionDir`""
-New-Item -Path $RunOnceKey -Force -ErrorAction SilentlyContinue | Out-Null
+# Never New-Item -Force an existing key: that would wipe other programs' RunOnce entries.
+if (-not (Test-Path $RunOnceKey)) { New-Item -Path $RunOnceKey -Force | Out-Null }
 Set-ItemProperty -Path $RunOnceKey -Name $runOnceName -Value $repairCmd
 
 $isAdmin = Test-IsAdmin

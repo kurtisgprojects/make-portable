@@ -1,5 +1,6 @@
 # Make Portable command line.  Run "mp help" for usage.
-param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest)
+# No param() block: options such as --out must not be taken as PowerShell's own -OutVariable etc.
+$Rest = @($args)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'MakePortable.psm1') -Force -DisableNameChecking
 

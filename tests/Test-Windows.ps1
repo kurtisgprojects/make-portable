@@ -149,11 +149,20 @@ public static class PMTestApp {
     $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'src\mp.ps1') scan $appDir --json | Out-String
     $j = $out | ConvertFrom-Json
     Check 'mp scan --json works' ($j.mainExe -eq 'PMTestApp.exe') $out
+    $cliOut = Join-Path $work 'cli'
+    $o = & cmd.exe /d /c "`"$(Join-Path $repo 'mp.cmd')`" build `"$appDir`" --out `"$cliOut`" --name CliCopy --no-data 2>&1" | Out-String
+    Check 'mp build --out works' (Test-Path (Join-Path $cliOut 'CliCopy\Start CliCopy.cmd')) $o
+    # Other programs' RunOnce entries must survive a launch.
+    Set-ItemProperty $runOnce -Name 'MPTestKeepMe' -Value 'cmd /c rem'
+    $p = Run-Launcher $root; $p.WaitForExit()
+    Check "other programs' RunOnce entries kept" ((Get-ItemProperty $runOnce -Name 'MPTestKeepMe' -ErrorAction SilentlyContinue).MPTestKeepMe -eq 'cmd /c rem')
+    Remove-ItemProperty $runOnce -Name 'MPTestKeepMe' -ErrorAction SilentlyContinue
 } finally {
     Get-Process PMTestApp -ErrorAction SilentlyContinue | Stop-Process -Force
     if (Is-Junction $hostData) { cmd /c rmdir "$hostData" | Out-Null }
     Get-ChildItem (Split-Path $hostData) -Filter 'PMTestApp*' -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
     Remove-Item $regKey -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-ItemProperty $runOnce -Name 'MPTestKeepMe' -ErrorAction SilentlyContinue
     Get-Item $runOnce -ErrorAction SilentlyContinue | ForEach-Object { $_.GetValueNames() | Where-Object { $_ -like 'MakePortable-*' } | ForEach-Object { Remove-ItemProperty $runOnce -Name $_ } }
     Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $env:TEMP 'pmtestapp-temp.txt') -Force -ErrorAction SilentlyContinue
